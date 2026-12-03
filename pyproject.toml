@@ -25,6 +25,7 @@ dependencies = [
 dev = [
     "pytest>=8.0.0",
     "ruff>=0.4.0",
+    "ipykernel>=6.29.0",
 ]
 tracking = [
     "wandb>=0.18.0",
