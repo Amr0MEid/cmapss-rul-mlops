@@ -1,0 +1,49 @@
+name: Scheduled Drift Monitoring
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      subset:
+        description: "NASA C-MAPSS subset to monitor (FD002 or FD004)"
+        required: false
+        default: "FD002"
+        type: choice
+        options:
+          - FD002
+          - FD004
+
+jobs:
+  drift-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install CPU PyTorch and monitoring dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[monitoring]"
+
+      - name: Generate Evidently drift report
+        run: |
+          SUBSET="${{ inputs.subset || 'FD002' }}"
+          python -m monitoring.generate_drift_report \
+            --subset "$SUBSET" \
+            --synthetic-if-missing
+
+      - name: Upload drift monitoring report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-report-${{ inputs.subset || 'FD002' }}
+          path: monitoring/reports/
+          if-no-files-found: error

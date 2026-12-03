@@ -1,0 +1,102 @@
+# Training configuration for C-MAPSS Remaining Useful Life (RUL) models
+
+experiment:
+  name: "cmapss-rul-baseline"
+  random_seed: 42
+  device: "auto"  # "auto", "cpu", or "cuda"
+  artifacts_dir: "artifacts"
+
+features:
+  n_regimes: 6
+  window_size: 30  # Number of historical cycles per input window
+  stride: 1        # Sliding window stride
+  engine_col: "engine_id"
+  cycle_col: "cycle"
+  target_col: "RUL"
+  operational_settings:
+    - "op_setting_1"
+    - "op_setting_2"
+    - "op_setting_3"
+  sensor_columns:
+    - "sensor_1"
+    - "sensor_2"
+    - "sensor_3"
+    - "sensor_4"
+    - "sensor_5"
+    - "sensor_6"
+    - "sensor_7"
+    - "sensor_8"
+    - "sensor_9"
+    - "sensor_10"
+    - "sensor_11"
+    - "sensor_12"
+    - "sensor_13"
+    - "sensor_14"
+    - "sensor_15"
+    - "sensor_16"
+    - "sensor_17"
+    - "sensor_18"
+    - "sensor_19"
+    - "sensor_20"
+    - "sensor_21"
+
+training:
+  batch_size: 64
+  epochs: 50
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  lr_scheduler_factor: 0.5
+  lr_scheduler_patience: 4
+  min_learning_rate: 0.00001
+  early_stopping_patience: 10
+  gradient_clip_norm: 1.0
+  device: "auto"
+  artifacts_dir: "artifacts"
+
+tracking:
+  enabled: true
+  backend: "mlflow"  # Options: "mlflow", "wandb", "none"
+  mlflow_tracking_uri: "sqlite:///mlflow.db"
+  wandb_project: "cmapss-rul-mlops"
+  wandb_mode: "offline"
+
+loss:
+  type: "nasa_asymmetric"  # Options: "nasa_asymmetric", "huber", "rmse"
+  huber_delta: 1.0
+  early_factor: 13.0
+  late_factor: 10.0
+  max_exponent: 10.0
+  reduction: "mean"
+
+evaluation:
+  metrics:
+    - "rmse"
+    - "mae"
+    - "nasa_score"
+
+baseline:
+  n_estimators: 500
+  learning_rate: 0.05
+  num_leaves: 31
+  max_depth: -1
+  min_child_samples: 20
+  subsample: 0.8
+  subsample_freq: 1
+  colsample_bytree: 0.8
+  reg_alpha: 0.1
+  reg_lambda: 0.1
+  early_stopping_rounds: 50
+  random_state: 42
+  n_jobs: -1
+
+model:
+  architecture: "cnn_bigru"
+  conv_channels:
+    - 64
+    - 64
+  kernel_size: 3
+  gru_hidden_size: 64
+  gru_num_layers: 2
+  head_hidden_size: 64
+  dropout: 0.2
+  mc_dropout_samples: 30
