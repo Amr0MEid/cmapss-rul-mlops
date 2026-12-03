@@ -116,15 +116,15 @@ pip install -e ".[dev,tracking,app,monitoring]"
 | **FD002** | **LightGBM Baseline** | `val_windows` | 15.7508 | 11.5809 | 56,399.43 | 208 train / 52 val engines |
 | **FD002** | **LightGBM Baseline** | `val_last` | 5.4492 | 5.1917 | 36.70 | Last window per val engine |
 | **FD002** | **LightGBM Baseline** | `test` | **13.7177** | **9.8745** | **801.96** | 259 test engines |
-| **FD002** | **CNN+BiGRU (Colab Pro CUDA)** | `val_windows` | 15.8018 | 12.5448 | **35,381.48** | `best_epoch=3` (early stop @ 13) |
-| **FD002** | **CNN+BiGRU (Colab Pro CUDA)** | `val_last` | **3.4398** | **3.2125** | **20.27** | MC Dropout `std` corr `r=0.9416` |
-| **FD002** | **CNN+BiGRU (Colab Pro CUDA)** | `test` | 15.0727 | 11.6257 | 828.57 | 30 MC samples (`mean_std=7.25`) |
+| **FD002** | **CNN+BiGRU** | `val_windows` | 15.8018 | 12.5448 | **35,381.48** | `best_epoch=3` (early stop @ 13) |
+| **FD002** | **CNN+BiGRU** | `val_last` | **3.4398** | **3.2125** | **20.27** | MC Dropout `std` corr `r=0.9416` |
+| **FD002** | **CNN+BiGRU** | `test` | 15.0727 | 11.6257 | 828.57 | 30 MC samples (`mean_std=7.25`) |
 | **FD004** | **LightGBM Baseline** | `val_windows` | 17.3810 | 11.9638 | 80,845.69 | 199 train / 50 val engines |
 | **FD004** | **LightGBM Baseline** | `val_last` | **6.7520** | 5.5784 | 46.00 | Last window per val engine |
 | **FD004** | **LightGBM Baseline** | `test` | **15.2235** | **10.9316** | 1,073.41 | 248 test engines |
-| **FD004** | **CNN+BiGRU (Colab Pro CUDA)** | `val_windows` | **17.3640** | 13.3224 | **58,869.06** | `best_epoch=3` (early stop @ 13) |
-| **FD004** | **CNN+BiGRU (Colab Pro CUDA)** | `val_last` | 6.9225 | **5.1415** | **45.35** | MC Dropout `std` corr `r=0.8933` |
-| **FD004** | **CNN+BiGRU (Colab Pro CUDA)** | `test` | 15.7978 | 12.3340 | **1,005.90** | 30 MC samples (`mean_std=7.88`) |
+| **FD004** | **CNN+BiGRU** | `val_windows` | **17.3640** | 13.3224 | **58,869.06** | `best_epoch=3` (early stop @ 13) |
+| **FD004** | **CNN+BiGRU** | `val_last` | 6.9225 | **5.1415** | **45.35** | MC Dropout `std` corr `r=0.8933` |
+| **FD004** | **CNN+BiGRU** | `test` | 15.7978 | 12.3340 | **1,005.90** | 30 MC samples (`mean_std=7.88`) |
 
 - **Asymmetric Safety Loss vs. Symmetric MSE:** Training `CNNBiGRURUL` directly on `NASAAsymmetricLoss` cuts `val_windows` NASA Score by **37.3%** on `FD002` and **27.2%** on `FD004`, achieves stronger end-of-life `val_last` accuracy (`FD002` RMSE `3.44`, NASA Score `20.27`), and beats LightGBM on `FD004` test NASA Score (`1,005.90` vs. `1,073.41`), whereas LightGBM achieves lower symmetric `test` RMSE/MAE across both subsets.
 - **Uncertainty Calibration:** MC Dropout (`30` samples) correlates strongly with absolute error near failure (`val_last` Pearson `r = 0.9416` on `FD002`, `r = 0.8933` on `FD004`).
