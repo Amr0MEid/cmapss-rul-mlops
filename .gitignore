@@ -58,8 +58,8 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Project data (completely ignored)
-data/
+# Project data (completely ignored at repo root, keeping src/data/ tracked)
+/data/
 
 # Model artifacts & logs
 artifacts/
