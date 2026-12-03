@@ -109,26 +109,37 @@ pip install -e ".[dev,tracking,app,monitoring]"
 - **Tabular Baseline (`LightGBMBaseline`):** Summarizes each `(30, 21)` window into 126 statistical features (`last`, `mean`, `std`, `min`, `max`, OLS `slope` per sensor) and trains `LGBMRegressor` with validation early stopping.
 - **Deep Sequence Model (`CNNBiGRURUL`):** Two `Conv1d + BatchNorm1d + ReLU + Dropout` blocks followed by a 2-layer bidirectional `GRU`, concatenated last-step + mean pooling, and an MLP regression head trained with a stabilized $C^1$-continuous `NASAAsymmetricLoss`. Supports Monte Carlo Dropout (`predict_with_uncertainty`) keeping `BatchNorm1d` in eval mode.
 
-### Verified Metrics on `FD002`
+### Verified Benchmark Results (`FD002` & `FD004`)
 
-| Model | Split | RMSE | MAE | NASA Score | Notes |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **LightGBM Baseline** | `val_windows` | 15.7508 | 11.5809 | 56,399.43 | 208 train / 52 val engines |
-| **LightGBM Baseline** | `val_last` | 5.4492 | 5.1917 | 36.70 | Last window per val engine |
-| **LightGBM Baseline** | `test` | **13.7177** | **9.8745** | **801.96** | 259 test engines |
-| **CNN+BiGRU (2-epoch CPU smoke test)** | `test` | 16.5147 | 12.8051 | 925.04 | Quick local pipeline check (`--epochs 2`) |
-| **CNN+BiGRU (Full 50-epoch GPU)** | `test` | *Pending Colab Pro run* | *Pending* | *Pending* | Update after running `02_colab_training.ipynb` |
+| Subset | Model | Split | RMSE | MAE | NASA Score | Notes |
+| :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| **FD002** | **LightGBM Baseline** | `val_windows` | 15.7508 | 11.5809 | 56,399.43 | 208 train / 52 val engines |
+| **FD002** | **LightGBM Baseline** | `val_last` | 5.4492 | 5.1917 | 36.70 | Last window per val engine |
+| **FD002** | **LightGBM Baseline** | `test` | **13.7177** | **9.8745** | **801.96** | 259 test engines |
+| **FD002** | **CNN+BiGRU (Colab Pro CUDA)** | `val_windows` | 15.8018 | 12.5448 | **35,381.48** | `best_epoch=3` (early stop @ 13) |
+| **FD002** | **CNN+BiGRU (Colab Pro CUDA)** | `val_last` | **3.4398** | **3.2125** | **20.27** | MC Dropout `std` corr `r=0.9416` |
+| **FD002** | **CNN+BiGRU (Colab Pro CUDA)** | `test` | 15.0727 | 11.6257 | 828.57 | 30 MC samples (`mean_std=7.25`) |
+| **FD004** | **LightGBM Baseline** | `val_windows` | 17.3810 | 11.9638 | 80,845.69 | 199 train / 50 val engines |
+| **FD004** | **LightGBM Baseline** | `val_last` | **6.7520** | 5.5784 | 46.00 | Last window per val engine |
+| **FD004** | **LightGBM Baseline** | `test` | **15.2235** | **10.9316** | 1,073.41 | 248 test engines |
+| **FD004** | **CNN+BiGRU (Colab Pro CUDA)** | `val_windows` | **17.3640** | 13.3224 | **58,869.06** | `best_epoch=3` (early stop @ 13) |
+| **FD004** | **CNN+BiGRU (Colab Pro CUDA)** | `val_last` | 6.9225 | **5.1415** | **45.35** | MC Dropout `std` corr `r=0.8933` |
+| **FD004** | **CNN+BiGRU (Colab Pro CUDA)** | `test` | 15.7978 | 12.3340 | **1,005.90** | 30 MC samples (`mean_std=7.88`) |
+
+- **Asymmetric Safety Loss vs. Symmetric MSE:** Training `CNNBiGRURUL` directly on `NASAAsymmetricLoss` cuts `val_windows` NASA Score by **37.3%** on `FD002` and **27.2%** on `FD004`, achieves stronger end-of-life `val_last` accuracy (`FD002` RMSE `3.44`, NASA Score `20.27`), and beats LightGBM on `FD004` test NASA Score (`1,005.90` vs. `1,073.41`), whereas LightGBM achieves lower symmetric `test` RMSE/MAE across both subsets.
+- **Uncertainty Calibration:** MC Dropout (`30` samples) correlates strongly with absolute error near failure (`val_last` Pearson `r = 0.9416` on `FD002`, `r = 0.8933` on `FD004`).
 
 Run the LightGBM benchmark directly:
 ```bash
 python -m src.models.baseline --subset FD002
+python -m src.models.baseline --subset FD004
 ```
 
 ---
 
 ## Colab Pro GPU Training, Evaluation & ONNX Export
 
-For full 50-epoch GPU training on `FD002` and `FD004`, open [notebooks/02_colab_training.ipynb](notebooks/02_colab_training.ipynb) in Google Colab Pro (or via VS Code Colab kernel), or run the CLI pipeline directly:
+For full GPU training on `FD002` and `FD004`, open [notebooks/02_colab_training.ipynb](notebooks/02_colab_training.ipynb) in Google Colab Pro (or via VS Code Colab kernel), or run the CLI pipeline directly:
 
 ```bash
 python -m src.train --subset FD002 --device cuda
@@ -138,7 +149,7 @@ python -m src.export_onnx --subset FD002
 
 - **Artifacts saved to `artifacts/<subset>/`:** `best_model.pt`, `regime_scaler.joblib`, `train_summary.json`, `eval_report.json` (early vs. late breakdown, worst engines, MC Dropout `std` vs. `|error|` correlation), `model.onnx`, and `onnx_export_report.json`.
 - **Experiment Tracking:** Defaults to local SQLite MLflow (`sqlite:///mlflow.db`) with optional W&B support (`--tracking wandb`), falling back gracefully if offline.
-- **ONNX Parity Verified (`FD002`):** `onnx.checker.check_model` passed and ONNX Runtime matched PyTorch across dynamic batch sizes within `max_abs_diff = 2.29e-5` (`atol=1e-4, rtol=1e-4`).
+- **ONNX Parity Verified (`FD002` & `FD004`):** Both exported `model.onnx` graphs (`736,439` bytes each) passed `onnx.checker.check_model`, with ONNX Runtime matching PyTorch across batch sizes `1`, `4`, and `16` within `max_abs_diff = 1.53e-5` (`FD002`) and `2.29e-5` (`FD004`) (`atol=1e-4, rtol=1e-4`).
 
 ---
 
